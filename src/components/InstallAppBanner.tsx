@@ -24,14 +24,16 @@ export function InstallAppBanner() {
     <>
       <section
         aria-label="Instalar acceso directo"
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600/20 via-[#141A29] to-indigo-600/15 border border-blue-500/40 p-4 sm:p-5 shadow-lg shadow-blue-950/30"
+        className="relative overflow-hidden rounded-2xl bg-[#131826] border border-blue-500/40 p-4 sm:p-5 shadow-lg shadow-blue-950/30"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <img
               src="/pwa-192x192.png"
               alt="Logo Presentation Remote Pro"
-              className="w-14 h-14 rounded-2xl shrink-0 ring-1 ring-white/20 shadow-md shadow-blue-950/60"
+              width={56}
+              height={56}
+              className="w-14 h-14 rounded-2xl shrink-0 object-contain border border-white/15 shadow-md shadow-blue-950/60"
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-blue-300">
@@ -56,7 +58,7 @@ export function InstallAppBanner() {
             <button
               type="button"
               onClick={handleInstallClick}
-              className="flex-1 sm:flex-initial min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-400 hover:to-indigo-400 active:scale-[0.98] text-sm font-bold text-white shadow-lg shadow-blue-600/35 hover:shadow-blue-500/50 flex items-center justify-center gap-2.5 whitespace-nowrap transition-all cursor-pointer"
+              className="flex-1 sm:flex-initial min-h-[48px] px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] border border-blue-400/30 text-sm font-bold text-white shadow-lg shadow-blue-600/35 flex items-center justify-center gap-2.5 whitespace-nowrap transition-all cursor-pointer"
             >
               <Download className="w-4 h-4 shrink-0" />
               <span>

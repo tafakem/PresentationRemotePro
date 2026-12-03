@@ -58,7 +58,7 @@ export function InstallGuideModal({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#13151B] border border-white/15 p-5 sm:p-6 pb-safe"
+        className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#13151B] border border-white/15 p-5 sm:p-6 pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -66,7 +66,9 @@ export function InstallGuideModal({
             <img
               src="/icon.svg"
               alt="Logo Presentation Remote Pro"
-              className="w-12 h-12 rounded-xl border border-white/10 shrink-0"
+              width={48}
+              height={48}
+              className="w-12 h-12 rounded-xl border border-white/10 shrink-0 object-contain"
             />
             <div>
               <h2 className="text-base sm:text-lg font-bold text-white">
@@ -94,7 +96,9 @@ export function InstallGuideModal({
               <img
                 src="/pwa-192x192.png"
                 alt="Icono de Remote Pro"
-                className="w-14 h-14 rounded-2xl shadow-lg shadow-blue-950/50"
+                width={56}
+                height={56}
+                className="w-14 h-14 rounded-2xl object-contain shadow-lg shadow-blue-950/50"
               />
               <span className="mt-1.5 text-[11px] font-medium text-zinc-200">
                 Remote Pro
@@ -267,7 +271,9 @@ export function PWAInstallButton({ variant = 'banner' }: PWAInstallButtonProps) 
             <img
               src="/icon.svg"
               alt="Logo Remote Pro"
-              className="w-6 h-6 rounded-md shrink-0"
+              width={24}
+              height={24}
+              className="w-6 h-6 rounded-md shrink-0 object-contain"
             />
             <span>Crear acceso directo en celular</span>
             <Download className="w-4 h-4 text-blue-400 shrink-0" />
@@ -281,7 +287,9 @@ export function PWAInstallButton({ variant = 'banner' }: PWAInstallButtonProps) 
             <img
               src="/icon.svg"
               alt="Logo Remote Pro"
-              className="w-11 h-11 rounded-xl shrink-0 border border-white/10"
+              width={44}
+              height={44}
+              className="w-11 h-11 rounded-xl shrink-0 object-contain border border-white/10"
             />
             <div className="min-w-0">
               <p className="text-sm font-semibold text-white truncate">
@@ -310,7 +318,13 @@ export function PWAInstallButton({ variant = 'banner' }: PWAInstallButtonProps) 
           title="Crear acceso directo en celular"
           className="min-h-[42px] px-2.5 rounded-xl bg-[#181B23] hover:bg-[#222632] border border-white/10 text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
         >
-          <img src="/icon.svg" alt="" className="w-4 h-4 rounded shrink-0" />
+          <img
+            src="/icon.svg"
+            alt=""
+            width={16}
+            height={16}
+            className="w-4 h-4 rounded shrink-0 object-contain"
+          />
           <span className="hidden sm:inline">Acceso directo</span>
         </button>
       )}

@@ -121,25 +121,25 @@ export function QrPairingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-[#13151B] border border-white/10 p-6 shadow-2xl"
+        className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl bg-[#13151B] border border-white/10 p-4 sm:p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 mb-4">
+        <div className="flex items-start justify-between gap-3 sm:gap-4 mb-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-white truncate">
+            <h2 className="text-base sm:text-lg font-semibold text-white truncate">
               Vincular dispositivos
             </h2>
-            <p className="text-sm text-zinc-400 truncate mt-0.5">{presentationName}</p>
+            <p className="text-xs sm:text-sm text-zinc-400 truncate mt-0.5">{presentationName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -150,39 +150,39 @@ export function QrPairingModal({
           <button
             type="button"
             onClick={() => setLinkType('presenter')}
-            className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`py-2 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               linkType === 'presenter'
                 ? 'bg-blue-600 text-white shadow'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <Smartphone className="w-3.5 h-3.5" />
-            Control Remoto ({presentersConnected})
+            <Smartphone className="w-3.5 h-3.5 shrink-0" />
+            <span>Remoto ({presentersConnected})</span>
           </button>
           <button
             type="button"
             onClick={() => setLinkType('viewer')}
-            className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`py-2 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               linkType === 'viewer'
                 ? 'bg-emerald-600 text-white shadow'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <Eye className="w-3.5 h-3.5" />
-            Público / Espectadores ({viewersConnected})
+            <Eye className="w-3.5 h-3.5 shrink-0" />
+            <span>Público ({viewersConnected})</span>
           </button>
         </div>
 
         <div className="flex flex-col items-center">
-          <div className="bg-white p-3 rounded-xl shadow-inner mb-4">
+          <div className="bg-white p-2.5 sm:p-3 rounded-xl shadow-inner mb-3.5 sm:mb-4">
             {currentQr ? (
               <img
                 src={currentQr}
                 alt={`Código QR ${linkType}`}
-                className="w-48 h-48 sm:w-52 sm:h-52 block"
+                className="w-40 h-40 sm:w-52 sm:h-52 block"
               />
             ) : (
-              <div className="w-48 h-48 bg-zinc-200 animate-pulse rounded" />
+              <div className="w-40 h-40 sm:w-52 sm:h-52 bg-zinc-200 animate-pulse rounded" />
             )}
           </div>
 

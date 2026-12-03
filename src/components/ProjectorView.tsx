@@ -236,7 +236,8 @@ export function ProjectorView({
     <div
       ref={containerRef}
       onMouseMove={handleMouseMove}
-      className={`relative w-screen h-screen bg-black overflow-hidden select-none flex items-center justify-center ${
+      onTouchStart={handleMouseMove}
+      className={`relative w-full h-[100dvh] bg-black overflow-hidden select-none flex items-center justify-center ${
         !hudVisible && !showQrModal && !toolbarOpen && activeTool === 'cursor'
           ? 'cursor-none'
           : 'cursor-default'
@@ -350,63 +351,65 @@ export function ProjectorView({
         </div>
       )}
 
-      {/* Auto-hiding Controls HUD (only visible briefly on mouse movement) */}
+      {/* Auto-hiding Controls HUD (only visible briefly on mouse/touch movement) */}
       <div
-        className={`absolute bottom-5 left-1/2 -translate-x-1/2 z-30 transition-all duration-200 ${
+        className={`absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-30 max-w-[95vw] transition-all duration-200 ${
           hudVisible && !showQrModal && !toolbarOpen && activeTool === 'cursor'
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-3 pointer-events-none'
         }`}
       >
-        <div className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#13151B]/90 backdrop-blur-md border border-white/10 shadow-2xl">
-          <span className="px-2.5 text-xs font-mono-tabular text-zinc-300 whitespace-nowrap">
+        <div className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-[#13151B]/90 backdrop-blur-md border border-white/10 shadow-2xl overflow-x-auto no-scrollbar">
+          <span className="px-2 sm:px-2.5 text-xs font-mono-tabular text-zinc-300 whitespace-nowrap shrink-0">
             {currentIndex + 1} / {slideCount}
           </span>
-          <div className="w-px h-5 bg-white/10" />
+          <div className="w-px h-5 bg-white/10 shrink-0" />
           <button
             type="button"
             onClick={() => setToolbarOpen(true)}
-            className="px-3 py-2 rounded-xl hover:bg-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            className="min-h-[38px] px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl hover:bg-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <PenTool className="w-4 h-4 text-blue-400" />
-            Anotar
+            <span>Anotar</span>
           </button>
           <button
             type="button"
             onClick={() => setShowQrModal(true)}
-            className="px-3 py-2 rounded-xl hover:bg-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            className="min-h-[38px] px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl hover:bg-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <QrCode className="w-4 h-4 text-blue-400" />
-            QR · {code}
+            <span>QR · {code}</span>
           </button>
           <button
             type="button"
             onClick={() => toggleBlackout()}
-            className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`min-h-[38px] px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
               state.isBlackout
                 ? 'bg-red-500/20 text-red-300'
                 : 'hover:bg-white/10 text-zinc-200'
             }`}
           >
             <EyeOff className="w-4 h-4" />
-            Negro
+            <span>Negro</span>
           </button>
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="px-3 py-2 rounded-xl hover:bg-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            className="min-h-[38px] px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl hover:bg-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-            {isFullscreen ? 'Salir pantalla' : 'Pantalla completa'}
+            <span className="hidden sm:inline">
+              {isFullscreen ? 'Salir pantalla' : 'Pantalla completa'}
+            </span>
           </button>
-          <div className="w-px h-5 bg-white/10" />
+          <div className="w-px h-5 bg-white/10 shrink-0" />
           <button
             type="button"
             onClick={onExit}
-            className="px-3 py-2 rounded-xl hover:bg-red-500/20 text-xs font-medium text-red-300 flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            className="min-h-[38px] px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl hover:bg-red-500/20 text-xs font-medium text-red-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <LogOut className="w-4 h-4" />
-            Cerrar
+            <span>Cerrar</span>
           </button>
         </div>
       </div>

@@ -128,8 +128,8 @@ export function ConnectView({ initialError, onBack, onConnected }: ConnectViewPr
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0B0E] text-zinc-100 flex flex-col">
-      <header className="px-4 sm:px-8 py-4 border-b border-white/10 flex items-center justify-between">
+    <div className="min-h-[100dvh] bg-[#0A0B0E] text-zinc-100 flex flex-col overflow-x-hidden">
+      <header className="px-3 sm:px-8 py-3.5 sm:py-4 border-b border-white/10 flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
@@ -177,7 +177,7 @@ export function ConnectView({ initialError, onBack, onConnected }: ConnectViewPr
                   placeholder="000000"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="w-full rounded-xl bg-[#0A0B0E] border border-white/15 px-4 py-4 text-center font-mono-tabular text-3xl font-bold tracking-[0.35em] text-white placeholder:text-zinc-700 focus:outline-none focus:border-blue-500"
+                  className="w-full rounded-xl bg-[#0A0B0E] border border-white/15 px-3 sm:px-4 py-3.5 sm:py-4 text-center font-mono-tabular text-2xl sm:text-3xl font-bold tracking-[0.25em] sm:tracking-[0.35em] text-white placeholder:text-zinc-700 focus:outline-none focus:border-blue-500"
                 />
               </div>
 

@@ -173,42 +173,42 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
   return (
     <div className="h-[100dvh] w-full bg-[#0A0B0E] text-zinc-100 flex flex-col overflow-hidden select-none">
       {/* PARTE SUPERIOR: Nombre de presentación, estado de conexión, temporizador y finalizar */}
-      <header className="pt-safe px-3 sm:px-5 py-2.5 bg-[#12141A] border-b border-white/10 shrink-0">
-        <div className="flex items-center justify-between gap-2 max-w-4xl mx-auto">
+      <header className="pt-safe px-2.5 sm:px-5 py-2 sm:py-2.5 [@media(max-height:520px)]:py-1.5 bg-[#12141A] border-b border-white/10 shrink-0">
+        <div className="flex items-center justify-between gap-2 max-w-6xl mx-auto">
           <div className="min-w-0 flex-1">
-            <h1 className="text-sm sm:text-base font-semibold text-white truncate">
+            <h1 className="text-xs sm:text-base font-semibold text-white truncate">
               {state.presentation.name}
             </h1>
-            <div className="flex items-center gap-2 text-xs mt-0.5">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs mt-0.5 truncate">
               {connectionStatus === 'connected' ? (
-                <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                <span className="inline-flex items-center gap-1.5 text-emerald-400 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  Conectado · {code}
+                  <span>Conectado · {code}</span>
                 </span>
               ) : connectionStatus === 'reconnecting' || connectionStatus === 'connecting' ? (
-                <span className="inline-flex items-center gap-1.5 text-amber-400">
+                <span className="inline-flex items-center gap-1.5 text-amber-400 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                  Reconectando...
+                  <span>Reconectando...</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-red-400">
+                <span className="inline-flex items-center gap-1.5 text-red-400 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-red-400" />
-                  Desconectado
+                  <span>Desconectado</span>
                 </span>
               )}
-              <span className="text-zinc-600" aria-hidden="true">·</span>
-              <span className="text-zinc-400">
+              <span className="hidden xs:inline text-zinc-600" aria-hidden="true">·</span>
+              <span className="hidden sm:inline text-zinc-400 truncate">
                 {state.devices.projectors > 0 ? 'Proyector activo' : 'Sin proyector'}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton variant="chip" />
             <button
               type="button"
               onClick={() => setShowTimerModal(true)}
-              className={`min-h-[40px] px-3 rounded-xl border text-sm font-mono-tabular font-semibold flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl border text-xs sm:text-sm font-mono-tabular font-semibold flex items-center gap-1.5 transition-colors ${
                 countdownLow
                   ? 'bg-red-500/15 border-red-500/40 text-red-300'
                   : state.timer.running
@@ -216,7 +216,7 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
                     : 'bg-[#181B23] border-white/10 text-zinc-200'
               }`}
             >
-              <Clock className="w-3.5 h-3.5" />
+              <Clock className="w-3.5 h-3.5 shrink-0" />
               {formatTime(displaySeconds)}
             </button>
 
@@ -224,10 +224,10 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
               type="button"
               onClick={() => setConfirmEnd(true)}
               aria-label="Finalizar presentación"
-              className="min-h-[40px] px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-semibold text-red-300 flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-semibold text-red-300 flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
-              <Power className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline sm:inline">Finalizar</span>
+              <Power className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Finalizar</span>
             </button>
           </div>
         </div>
@@ -253,17 +253,17 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
         </div>
       )}
 
-      {/* PARTE CENTRAL + PARTE INFERIOR */}
-      <main className="flex-1 min-h-0 flex flex-col max-w-4xl w-full mx-auto px-3 sm:px-5 py-2.5 gap-2.5">
+      {/* PARTE CENTRAL + PARTE INFERIOR (Adaptable: 1 columna en móvil vertical, 2 columnas en tablet/desktop/horizontal) */}
+      <main className="flex-1 min-h-0 w-full max-w-6xl mx-auto px-2.5 sm:px-5 py-2 sm:py-3 flex flex-col md:grid md:grid-cols-[1fr_290px] lg:grid-cols-[1fr_340px] [@media(orientation:landscape)_and_(max-height:560px)]:grid [@media(orientation:landscape)_and_(max-height:560px)]:grid-cols-[1fr_240px] gap-2 sm:gap-3">
         {/* PARTE CENTRAL: Diapositiva actual en tamaño grande con gestos táctiles y herramientas de anotación */}
         <div
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="relative flex-1 min-h-0 rounded-2xl bg-[#12141A] border border-white/10 overflow-hidden flex flex-col"
+          className="relative flex-1 min-h-[140px] md:min-h-0 rounded-2xl bg-[#12141A] border border-white/10 overflow-hidden flex flex-col"
         >
-          <div className="px-3.5 py-2 border-b border-white/5 flex items-center justify-between text-xs shrink-0">
-            <span className="text-zinc-400">
+          <div className="px-3 sm:px-3.5 py-1.5 sm:py-2 border-b border-white/5 flex items-center justify-between text-xs shrink-0">
+            <span className="text-zinc-400 truncate pr-2">
               {activeTool === 'cursor'
                 ? 'Diapositiva actual'
                 : activeTool === 'laser'
@@ -272,13 +272,13 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
                     ? 'Toca un trazo para borrar'
                     : 'Dibuja sobre la diapositiva'}
             </span>
-            <span className="font-mono-tabular font-bold text-white text-sm">
+            <span className="font-mono-tabular font-bold text-white text-xs sm:text-sm shrink-0">
               {currentIndex + 1} / {slideCount}
             </span>
           </div>
 
           <div
-            className="relative flex-1 min-h-0 bg-black flex items-center justify-center p-1.5 sm:p-2 transition-transform duration-75"
+            className="relative flex-1 min-h-0 bg-black flex items-center justify-center p-1 sm:p-2 transition-transform duration-75"
             style={{ transform: `translateX(${dragOffsetX}px)` }}
           >
             <SlideStage
@@ -351,88 +351,93 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
           </div>
         </div>
 
-        {/* BARRA DE HERRAMIENTAS DE ANOTACIÓN Y PUNTERO LÁSER */}
-        <div className="shrink-0">
-          <AnnotationToolbar
-            compact
-            activeTool={activeTool}
-            activeColor={activeColor}
-            activeStrokeWidth={activeStrokeWidth}
-            annotationCount={(state.annotations?.[currentIndex] || []).length}
-            onSelectTool={setActiveTool}
-            onSelectColor={setActiveColor}
-            onSelectStrokeWidth={setActiveStrokeWidth}
-            onClearSlide={() => clearSlideAnnotations(currentIndex)}
-          />
-        </div>
+        {/* PANEL SECUNDARIO: Herramientas de anotación + Vista previa de siguiente diapositiva */}
+        <div className="shrink-0 md:shrink md:min-h-0 flex flex-col gap-2 sm:gap-2.5 md:justify-between overflow-y-auto no-scrollbar">
+          {/* BARRA DE HERRAMIENTAS DE ANOTACIÓN Y PUNTERO LÁSER */}
+          <div className="shrink-0">
+            <AnnotationToolbar
+              compact
+              activeTool={activeTool}
+              activeColor={activeColor}
+              activeStrokeWidth={activeStrokeWidth}
+              annotationCount={(state.annotations?.[currentIndex] || []).length}
+              onSelectTool={setActiveTool}
+              onSelectColor={setActiveColor}
+              onSelectStrokeWidth={setActiveStrokeWidth}
+              onClearSlide={() => clearSlideAnnotations(currentIndex)}
+            />
+          </div>
 
-        {/* PARTE INFERIOR: Vista previa de la siguiente diapositiva */}
-        <button
-          type="button"
-          onClick={() => {
-            if (hasNext) nextSlide();
-          }}
-          disabled={!hasNext}
-          className="h-[72px] sm:h-[92px] shrink-0 rounded-2xl bg-[#12141A] border border-white/10 hover:border-white/20 disabled:opacity-70 px-3 py-2 flex items-center gap-3.5 text-left transition-colors"
-        >
-          {hasNext ? (
-            <>
-              <div className="h-full aspect-video rounded-lg bg-black border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
-                <img
-                  src={getSlideThumbUrl(code, currentIndex + 1, version)}
-                  alt={`Siguiente diapositiva ${currentIndex + 2}`}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-xs text-zinc-400">Siguiente diapositiva</div>
-                <div className="text-sm font-semibold text-white font-mono-tabular mt-0.5">
-                  Diapositiva {currentIndex + 2} de {slideCount}
+          {/* Vista previa de la siguiente diapositiva */}
+          <button
+            type="button"
+            onClick={() => {
+              if (hasNext) nextSlide();
+            }}
+            disabled={!hasNext}
+            className="h-[64px] sm:h-[82px] md:h-auto md:flex-1 md:min-h-[140px] [@media(orientation:landscape)_and_(max-height:560px)]:h-auto [@media(orientation:landscape)_and_(max-height:560px)]:flex-1 shrink-0 rounded-2xl bg-[#12141A] border border-white/10 hover:border-white/20 disabled:opacity-70 p-2.5 sm:p-3 flex md:flex-col [@media(orientation:landscape)_and_(max-height:560px)]:flex-col items-center md:items-stretch [@media(orientation:landscape)_and_(max-height:560px)]:items-stretch gap-3 md:gap-2.5 text-left transition-colors"
+          >
+            {hasNext ? (
+              <>
+                <div className="h-full md:h-auto md:flex-1 [@media(orientation:landscape)_and_(max-height:560px)]:h-auto [@media(orientation:landscape)_and_(max-height:560px)]:flex-1 aspect-video md:aspect-auto md:w-full rounded-lg bg-black border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                  <img
+                    src={getSlideThumbUrl(code, currentIndex + 1, version)}
+                    alt={`Siguiente diapositiva ${currentIndex + 2}`}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
+                <div className="min-w-0 flex-1 md:flex-initial flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] sm:text-xs text-zinc-400">Siguiente diapositiva</div>
+                    <div className="text-xs sm:text-sm font-semibold text-white font-mono-tabular mt-0.5 truncate">
+                      Diapositiva {currentIndex + 2} de {slideCount}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-zinc-500 shrink-0" />
+                </div>
+              </>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-center text-xs text-zinc-400 px-2">
+                Estás en la última diapositiva ({slideCount} de {slideCount})
               </div>
-              <ChevronRight className="w-5 h-5 text-zinc-500 shrink-0" />
-            </>
-          ) : (
-            <div className="w-full text-center text-xs text-zinc-400">
-              Estás en la última diapositiva ({slideCount} de {slideCount})
-            </div>
-          )}
-        </button>
+            )}
+          </button>
+        </div>
       </main>
 
       {/* BARRA DE CONTROLES */}
-      <footer className="pb-safe px-3 sm:px-5 pt-2 bg-[#12141A] border-t border-white/10 shrink-0">
-        <div className="max-w-4xl mx-auto space-y-2">
+      <footer className="pb-safe px-2.5 sm:px-5 pt-2 [@media(max-height:520px)]:pt-1.5 bg-[#12141A] border-t border-white/10 shrink-0">
+        <div className="max-w-6xl mx-auto space-y-1.5 sm:space-y-2">
           {/* Primary Navigation Controls */}
-          <div className="grid grid-cols-[54px_1fr_1.35fr_54px] gap-2">
+          <div className="grid grid-cols-[44px_1fr_1.3fr_44px] sm:grid-cols-[54px_1fr_1.35fr_54px] gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={firstSlide}
               disabled={!hasPrev}
               aria-label="Primera diapositiva"
-              className="min-h-[54px] rounded-xl bg-[#1A1D26] hover:bg-[#222632] active:scale-[0.97] disabled:opacity-35 border border-white/10 flex items-center justify-center text-zinc-200 transition-all"
+              className="min-h-[48px] sm:min-h-[54px] [@media(max-height:520px)]:min-h-[40px] rounded-xl bg-[#1A1D26] hover:bg-[#222632] active:scale-[0.97] disabled:opacity-35 border border-white/10 flex items-center justify-center text-zinc-200 transition-all"
             >
-              <SkipBack className="w-5 h-5" />
+              <SkipBack className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             <button
               type="button"
               onClick={prevSlide}
               disabled={!hasPrev}
-              className="min-h-[54px] rounded-xl bg-[#1A1D26] hover:bg-[#222632] active:scale-[0.97] disabled:opacity-35 border border-white/10 flex items-center justify-center gap-1.5 text-sm font-semibold text-white transition-all"
+              className="min-h-[48px] sm:min-h-[54px] [@media(max-height:520px)]:min-h-[40px] rounded-xl bg-[#1A1D26] hover:bg-[#222632] active:scale-[0.97] disabled:opacity-35 border border-white/10 flex items-center justify-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-semibold text-white transition-all"
             >
-              <ChevronLeft className="w-5 h-5" />
-              Anterior
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              <span>Anterior</span>
             </button>
 
             <button
               type="button"
               onClick={nextSlide}
               disabled={!hasNext}
-              className="min-h-[54px] rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.97] disabled:bg-zinc-800 disabled:text-zinc-500 flex items-center justify-center gap-1.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all"
+              className="min-h-[48px] sm:min-h-[54px] [@media(max-height:520px)]:min-h-[40px] rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.97] disabled:bg-zinc-800 disabled:text-zinc-500 flex items-center justify-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all"
             >
-              Siguiente
-              <ChevronRight className="w-5 h-5" />
+              <span>Siguiente</span>
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
             </button>
 
             <button
@@ -440,56 +445,68 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
               onClick={lastSlide}
               disabled={!hasNext}
               aria-label="Última diapositiva"
-              className="min-h-[54px] rounded-xl bg-[#1A1D26] hover:bg-[#222632] active:scale-[0.97] disabled:opacity-35 border border-white/10 flex items-center justify-center text-zinc-200 transition-all"
+              className="min-h-[48px] sm:min-h-[54px] [@media(max-height:520px)]:min-h-[40px] rounded-xl bg-[#1A1D26] hover:bg-[#222632] active:scale-[0.97] disabled:opacity-35 border border-white/10 flex items-center justify-center text-zinc-200 transition-all"
             >
-              <SkipForward className="w-5 h-5" />
+              <SkipForward className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
 
           {/* Secondary Utility Controls */}
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setShowThumbnails(true)}
-              className="min-h-[44px] rounded-xl bg-[#181B23] hover:bg-white/10 border border-white/5 text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[40px] sm:min-h-[44px] [@media(max-height:520px)]:min-h-[36px] px-1.5 sm:px-2 rounded-xl bg-[#181B23] hover:bg-white/10 border border-white/5 text-[11px] sm:text-xs font-medium text-zinc-200 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors"
             >
-              <Grid2x2 className="w-4 h-4 text-blue-400" />
-              Miniaturas
+              <Grid2x2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-400 shrink-0" />
+              <span className="truncate">Miniaturas</span>
             </button>
 
             <button
               type="button"
               onClick={() => toggleBlackout()}
-              className={`min-h-[44px] rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+              className={`min-h-[40px] sm:min-h-[44px] [@media(max-height:520px)]:min-h-[36px] px-1.5 sm:px-2 rounded-xl border text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors ${
                 state.isBlackout
                   ? 'bg-red-500/20 border-red-500/40 text-red-200'
                   : 'bg-[#181B23] hover:bg-white/10 border-white/5 text-zinc-200'
               }`}
             >
-              {state.isBlackout ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-              Negro
+              {state.isBlackout ? (
+                <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              ) : (
+                <EyeOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              )}
+              <span className="truncate">Negro</span>
             </button>
 
             <button
               type="button"
               onClick={() => togglePause()}
-              className={`min-h-[44px] rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+              className={`min-h-[40px] sm:min-h-[44px] [@media(max-height:520px)]:min-h-[36px] px-1.5 sm:px-2 rounded-xl border text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors ${
                 state.isPaused
                   ? 'bg-amber-500/20 border-amber-500/40 text-amber-200'
                   : 'bg-[#181B23] hover:bg-white/10 border-white/5 text-zinc-200'
               }`}
             >
-              {state.isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-              {state.isPaused ? 'Reanudar' : 'Pausar'}
+              {state.isPaused ? (
+                <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              ) : (
+                <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              )}
+              <span className="truncate">{state.isPaused ? 'Reanudar' : 'Pausar'}</span>
             </button>
 
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="min-h-[44px] rounded-xl bg-[#181B23] hover:bg-white/10 border border-white/5 text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[40px] sm:min-h-[44px] [@media(max-height:520px)]:min-h-[36px] px-1.5 sm:px-2 rounded-xl bg-[#181B23] hover:bg-white/10 border border-white/5 text-[11px] sm:text-xs font-medium text-zinc-200 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors"
             >
-              {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-              Pantalla
+              {isFullscreen ? (
+                <Minimize className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              ) : (
+                <Maximize className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              )}
+              <span className="truncate">Pantalla</span>
             </button>
           </div>
         </div>

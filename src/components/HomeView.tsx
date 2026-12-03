@@ -106,7 +106,7 @@ export function HomeView({
 
   return (
     <div
-      className="min-h-screen bg-[#0A0B0E] text-zinc-100 flex flex-col"
+      className="min-h-[100dvh] bg-[#0A0B0E] text-zinc-100 flex flex-col overflow-x-hidden"
       onDragOver={(e) => {
         e.preventDefault();
         if (!isBusy) setIsDragging(true);
@@ -136,13 +136,19 @@ export function HomeView({
 
       {/* Top Bar (3-zone contract) */}
       <header className="sticky top-0 z-30 bg-[#0A0B0E]/90 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-6xl mx-auto px-3 sm:px-8 h-16 flex items-center justify-between gap-3 sm:gap-8">
           <a
             href="/"
-            className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2.5"
+            className="min-w-0 text-sm sm:text-lg font-bold tracking-tight text-white whitespace-nowrap flex items-center gap-2 sm:gap-2.5"
           >
-            <img src="/icon.svg" alt="" className="w-7 h-7 rounded-lg shrink-0" />
-            <span>Presentation Remote Pro</span>
+            <img
+              src="/icon.svg"
+              alt=""
+              width={28}
+              height={28}
+              className="w-7 h-7 rounded-lg shrink-0 object-contain"
+            />
+            <span className="truncate">Presentation Remote Pro</span>
           </a>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-400">
@@ -173,10 +179,11 @@ export function HomeView({
               type="button"
               disabled={isBusy}
               onClick={() => fileInputRef.current?.click()}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors"
+              className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 transition-colors"
             >
-              <Upload className="w-4 h-4" />
-              Cargar archivo
+              <Upload className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Cargar</span>
+              <span className="hidden sm:inline">Cargar archivo</span>
             </button>
           </div>
         </div>
@@ -370,8 +377,8 @@ export function HomeView({
                       isSelected ? 'bg-blue-600/[0.07]' : 'hover:bg-white/[0.02]'
                     }`}
                   >
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div className="w-28 sm:w-32 aspect-video rounded-lg bg-black border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                      <div className="w-20 sm:w-28 lg:w-32 aspect-video rounded-lg bg-black border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
                         {coverThumb && (
                           <img
                             src={coverThumb}

@@ -18,30 +18,31 @@ export function SlideDeckModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl bg-[#13151B] border border-white/10 overflow-hidden shadow-2xl"
+        className="w-full max-w-5xl max-h-[92dvh] flex flex-col rounded-2xl bg-[#13151B] border border-white/10 overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-white/10 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-semibold text-white truncate">
+            <h2 className="text-sm sm:text-lg font-semibold text-white truncate">
               {presentation.name}
             </h2>
-            <p className="text-xs text-zinc-400 mt-0.5 tabular-nums">
+            <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5 tabular-nums">
               {presentation.slideCount} diapositivas · {presentation.fileType.toUpperCase()}
             </p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => onPresentFromSlide(presentation, selectedIndex)}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs sm:text-sm font-semibold text-white flex items-center gap-2 whitespace-nowrap transition-colors"
+              className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 sm:gap-2 whitespace-nowrap transition-colors"
             >
-              <MonitorPlay className="w-4 h-4" />
-              Presentar desde la {selectedIndex + 1}
+              <MonitorPlay className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Presentar ({selectedIndex + 1})</span>
+              <span className="hidden sm:inline">Presentar desde la {selectedIndex + 1}</span>
             </button>
             <button
               type="button"
@@ -54,21 +55,21 @@ export function SlideDeckModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_280px]">
-          <div className="bg-[#0A0B0E] flex flex-col items-center justify-center p-4 sm:p-6 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_280px]">
+          <div className="bg-[#0A0B0E] flex flex-col items-center justify-center p-3 sm:p-6 overflow-hidden min-h-0">
             {currentSlide && (
               <img
                 src={currentSlide.dataUrl}
                 alt={`Diapositiva ${selectedIndex + 1}`}
-                className="max-h-[54vh] lg:max-h-[65vh] w-auto object-contain rounded-lg shadow-lg border border-white/10"
+                className="max-h-[46dvh] sm:max-h-[54dvh] lg:max-h-[65dvh] w-auto object-contain rounded-lg shadow-lg border border-white/10"
               />
             )}
-            <div className="mt-3 text-xs font-mono-tabular text-zinc-400">
+            <div className="mt-2.5 sm:mt-3 text-xs font-mono-tabular text-zinc-400">
               Diapositiva {selectedIndex + 1} de {presentation.slideCount}
             </div>
           </div>
 
-          <div className="border-t lg:border-t-0 lg:border-l border-white/10 overflow-y-auto p-3 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-1 gap-2.5 max-h-[30vh] lg:max-h-[75vh]">
+          <div className="border-t lg:border-t-0 lg:border-l border-white/10 overflow-y-auto p-2.5 sm:p-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-2 sm:gap-2.5 max-h-[30dvh] lg:max-h-[75dvh]">
             {presentation.slides.map((slide) => {
               const active = slide.index === selectedIndex;
               return (
