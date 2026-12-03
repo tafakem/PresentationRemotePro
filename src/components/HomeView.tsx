@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import type { StoredPresentation } from '../types/presentation';
+import { InstallAppBanner } from './InstallAppBanner';
 
 interface HomeViewProps {
   presentations: StoredPresentation[];
@@ -138,9 +139,10 @@ export function HomeView({
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
           <a
             href="/"
-            className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+            className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2.5"
           >
-            Presentation Remote Pro
+            <img src="/icon.svg" alt="" className="w-7 h-7 rounded-lg shrink-0" />
+            <span>Presentation Remote Pro</span>
           </a>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-400">
@@ -192,6 +194,9 @@ export function HomeView({
             temporizador desde tu teléfono.
           </p>
         </section>
+
+        {/* PWA Install Banner */}
+        <InstallAppBanner />
 
         {/* Error Banner */}
         {errorMessage && (

@@ -3,6 +3,7 @@ import jsQR from 'jsqr';
 import { ArrowLeft, Camera, CameraOff, QrCode, Smartphone } from 'lucide-react';
 import { fetchSessionState } from '../services/sessionApi';
 import type { SessionState } from '../types/presentation';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ConnectViewProps {
   initialError?: string | null;
@@ -145,100 +146,104 @@ export function ConnectView({ initialError, onBack, onConnected }: ConnectViewPr
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-md rounded-2xl bg-[#13151B] border border-white/10 p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
-              <Smartphone className="w-5 h-5" />
+        <div className="w-full max-w-md">
+          <div className="w-full rounded-2xl bg-[#13151B] border border-white/10 p-6 sm:p-8">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                <Smartphone className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-white">Vincular con proyector</h1>
+                <p className="text-xs text-zinc-400">
+                  Introduce el código de 6 dígitos o escanea el QR
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">Vincular con proyector</h1>
-              <p className="text-xs text-zinc-400">
-                Introduce el código de 6 dígitos o escanea el QR
-              </p>
-            </div>
-          </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="pairing-code"
-                className="block text-xs font-medium text-zinc-400 mb-2"
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="pairing-code"
+                  className="block text-xs font-medium text-zinc-400 mb-2"
+                >
+                  Código de sesión
+                </label>
+                <input
+                  id="pairing-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="w-full rounded-xl bg-[#0A0B0E] border border-white/15 px-4 py-4 text-center font-mono-tabular text-3xl font-bold tracking-[0.35em] text-white placeholder:text-zinc-700 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              {error && (
+                <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-300">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || code.length < 6}
+                className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-sm font-semibold text-white transition-colors"
               >
-                Código de sesión
-              </label>
-              <input
-                id="pairing-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="000000"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="w-full rounded-xl bg-[#0A0B0E] border border-white/15 px-4 py-4 text-center font-mono-tabular text-3xl font-bold tracking-[0.35em] text-white placeholder:text-zinc-700 focus:outline-none focus:border-blue-500"
-              />
+                {loading ? 'Conectando...' : 'Conectar control remoto'}
+              </button>
+            </form>
+
+            <div className="my-6 flex items-center gap-3">
+              <div className="h-px flex-1 bg-white/10" />
+              <span className="text-xs text-zinc-500">o escanea con la cámara</span>
+              <div className="h-px flex-1 bg-white/10" />
             </div>
 
-            {error && (
-              <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-300">
-                {error}
+            {!scanning ? (
+              <button
+                type="button"
+                onClick={startQrScanner}
+                className="w-full min-h-[48px] rounded-xl bg-[#1A1D26] hover:bg-[#222632] border border-white/10 text-sm font-medium text-zinc-200 flex items-center justify-center gap-2.5 transition-colors"
+              >
+                <Camera className="w-4 h-4 text-blue-400" />
+                Escanear código QR
+              </button>
+            ) : (
+              <div className="space-y-3">
+                <div className="relative rounded-xl overflow-hidden bg-black border border-white/15 aspect-square">
+                  <video
+                    ref={videoRef}
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div className="w-48 h-48 border-2 border-blue-400/80 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-center justify-center">
+                      <QrCode className="w-8 h-8 text-blue-400/40" />
+                    </div>
+                  </div>
+                  <canvas ref={canvasRef} className="hidden" />
+                </div>
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="w-full min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-zinc-200 flex items-center justify-center gap-2 transition-colors"
+                >
+                  <CameraOff className="w-4 h-4" />
+                  Detener cámara
+                </button>
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={loading || code.length < 6}
-              className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-sm font-semibold text-white transition-colors"
-            >
-              {loading ? 'Conectando...' : 'Conectar control remoto'}
-            </button>
-          </form>
-
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-white/10" />
-            <span className="text-xs text-zinc-500">o escanea con la cámara</span>
-            <div className="h-px flex-1 bg-white/10" />
+            {cameraError && (
+              <p className="mt-3 text-xs text-amber-300 leading-relaxed">{cameraError}</p>
+            )}
           </div>
 
-          {!scanning ? (
-            <button
-              type="button"
-              onClick={startQrScanner}
-              className="w-full min-h-[48px] rounded-xl bg-[#1A1D26] hover:bg-[#222632] border border-white/10 text-sm font-medium text-zinc-200 flex items-center justify-center gap-2.5 transition-colors"
-            >
-              <Camera className="w-4 h-4 text-blue-400" />
-              Escanear código QR
-            </button>
-          ) : (
-            <div className="space-y-3">
-              <div className="relative rounded-xl overflow-hidden bg-black border border-white/15 aspect-square">
-                <video
-                  ref={videoRef}
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover"
-                />
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div className="w-48 h-48 border-2 border-blue-400/80 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-center justify-center">
-                    <QrCode className="w-8 h-8 text-blue-400/40" />
-                  </div>
-                </div>
-                <canvas ref={canvasRef} className="hidden" />
-              </div>
-              <button
-                type="button"
-                onClick={stopCamera}
-                className="w-full min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-zinc-200 flex items-center justify-center gap-2 transition-colors"
-              >
-                <CameraOff className="w-4 h-4" />
-                Detener cámara
-              </button>
-            </div>
-          )}
-
-          {cameraError && (
-            <p className="mt-3 text-xs text-amber-300 leading-relaxed">{cameraError}</p>
-          )}
+          <PWAInstallButton variant="card" />
         </div>
       </main>
     </div>

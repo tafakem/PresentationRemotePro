@@ -23,6 +23,7 @@ import { usePresentationSync } from '../hooks/usePresentationSync';
 import { getSlideImageUrl, getSlideThumbUrl } from '../services/sessionApi';
 import { SlideStage } from './SlideStage';
 import { ANNOTATION_COLORS, AnnotationToolbar } from './AnnotationToolbar';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface PresenterViewProps {
   code: string;
@@ -203,6 +204,7 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton variant="chip" />
             <button
               type="button"
               onClick={() => setShowTimerModal(true)}
