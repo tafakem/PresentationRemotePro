@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import type { SessionState, TimerMode } from '../types/presentation';
+import type {
+  LaserPoint,
+  SessionState,
+  SlideAnnotation,
+  TimerMode,
+} from '../types/presentation';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
 
@@ -19,9 +24,16 @@ export function usePresentationSync({
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [displaySeconds, setDisplaySeconds] = useState<number>(0);
+  const [remoteLaser, setRemoteLaser] = useState<LaserPoint | null>(null);
+  const [remoteDraft, setRemoteDraft] = useState<{
+    slideIndex: number;
+    annotation: SlideAnnotation;
+  } | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
   const clockOffsetRef = useRef<number>(0);
+  const lastLaserEmitRef = useRef<number>(0);
+  const lastDraftEmitRef = useRef<number>(0);
 
   useEffect(() => {
     if (initialState) {
@@ -86,8 +98,89 @@ export function usePresentationSync({
       setConnectionStatus('error');
     });
 
+    socket.on(
+      'annotation:draft',
+      (payload: { slideIndex: number; annotation: SlideAnnotation }) => {
+        if (payload?.annotation) {
+          setRemoteDraft(payload);
+        }
+      }
+    );
+
+    socket.on(
+      'annotation:committed',
+      (payload: { slideIndex: number; annotation: SlideAnnotation }) => {
+        if (!payload?.annotation) return;
+        setRemoteDraft((prev) =>
+          prev && prev.annotation.id === payload.annotation.id ? null : prev
+        );
+        setSessionState((prev) => {
+          if (!prev) return prev;
+          const existing = prev.annotations[payload.slideIndex] || [];
+          if (existing.some((item) => item.id === payload.annotation.id)) {
+            return prev;
+          }
+          return {
+            ...prev,
+            annotations: {
+              ...prev.annotations,
+              [payload.slideIndex]: [...existing, payload.annotation],
+            },
+          };
+        });
+      }
+    );
+
+    socket.on(
+      'annotation:deleted',
+      (payload: { slideIndex: number; annotationId: string }) => {
+        setSessionState((prev) => {
+          if (!prev) return prev;
+          const existing = prev.annotations[payload.slideIndex];
+          if (!existing) return prev;
+          return {
+            ...prev,
+            annotations: {
+              ...prev.annotations,
+              [payload.slideIndex]: existing.filter(
+                (item) => item.id !== payload.annotationId
+              ),
+            },
+          };
+        });
+      }
+    );
+
+    socket.on('annotation:cleared', (payload: { slideIndex: number }) => {
+      setRemoteDraft((prev) =>
+        prev && prev.slideIndex === payload.slideIndex ? null : prev
+      );
+      setSessionState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          annotations: {
+            ...prev.annotations,
+            [payload.slideIndex]: [],
+          },
+        };
+      });
+    });
+
+    socket.on('laser:move', (payload: LaserPoint) => {
+      if (payload && typeof payload.x === 'number' && typeof payload.y === 'number') {
+        setRemoteLaser(payload);
+      }
+    });
+
+    socket.on('laser:hide', () => {
+      setRemoteLaser(null);
+    });
+
     socket.on('disconnect', () => {
       setConnectionStatus('reconnecting');
+      setRemoteLaser(null);
+      setRemoteDraft(null);
     });
 
     socket.io.on('reconnect_attempt', () => {
@@ -203,11 +296,87 @@ export function usePresentationSync({
     []
   );
 
+  const emitAnnotationDraft = useCallback(
+    (slideIndex: number, annotation: SlideAnnotation) => {
+      const now = performance.now();
+      if (now - lastDraftEmitRef.current < 28) return;
+      lastDraftEmitRef.current = now;
+      socketRef.current?.emit('annotation:draft', { slideIndex, annotation });
+    },
+    []
+  );
+
+  const commitAnnotation = useCallback(
+    (slideIndex: number, annotation: SlideAnnotation) => {
+      // Optimistic local commit (idempotent when server echoes back)
+      setSessionState((prev) => {
+        if (!prev) return prev;
+        const existing = prev.annotations[slideIndex] || [];
+        if (existing.some((item) => item.id === annotation.id)) return prev;
+        return {
+          ...prev,
+          annotations: {
+            ...prev.annotations,
+            [slideIndex]: [...existing, annotation],
+          },
+        };
+      });
+      socketRef.current?.emit('annotation:commit', { slideIndex, annotation });
+    },
+    []
+  );
+
+  const deleteAnnotation = useCallback(
+    (slideIndex: number, annotationId: string) => {
+      setSessionState((prev) => {
+        if (!prev) return prev;
+        const existing = prev.annotations[slideIndex];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          annotations: {
+            ...prev.annotations,
+            [slideIndex]: existing.filter((item) => item.id !== annotationId),
+          },
+        };
+      });
+      socketRef.current?.emit('annotation:delete', { slideIndex, annotationId });
+    },
+    []
+  );
+
+  const clearSlideAnnotations = useCallback((slideIndex: number) => {
+    setSessionState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        annotations: {
+          ...prev.annotations,
+          [slideIndex]: [],
+        },
+      };
+    });
+    socketRef.current?.emit('annotation:clear', { slideIndex });
+  }, []);
+
+  const emitLaserMove = useCallback((slideIndex: number, x: number, y: number) => {
+    const now = performance.now();
+    if (now - lastLaserEmitRef.current < 24) return;
+    lastLaserEmitRef.current = now;
+    socketRef.current?.emit('laser:move', { slideIndex, x, y });
+  }, []);
+
+  const emitLaserHide = useCallback(() => {
+    socketRef.current?.emit('laser:hide');
+  }, []);
+
   return {
     sessionState,
     connectionStatus,
     errorMessage,
     displaySeconds,
+    remoteLaser,
+    remoteDraft,
     manualReconnect,
     nextSlide,
     prevSlide,
@@ -219,5 +388,11 @@ export function usePresentationSync({
     endPresentation,
     resumePresentation,
     controlTimer,
+    emitAnnotationDraft,
+    commitAnnotation,
+    deleteAnnotation,
+    clearSlideAnnotations,
+    emitLaserMove,
+    emitLaserHide,
   };
 }

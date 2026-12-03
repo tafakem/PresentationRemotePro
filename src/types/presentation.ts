@@ -46,6 +46,37 @@ export interface SessionDevicePresence {
   viewers: number;
 }
 
+export type AnnotationTool =
+  | 'cursor'
+  | 'pen'
+  | 'highlighter'
+  | 'line'
+  | 'arrow'
+  | 'circle'
+  | 'laser'
+  | 'eraser';
+
+export type AnnotationKind = 'pen' | 'highlighter' | 'line' | 'arrow' | 'circle';
+
+export interface NormalizedPoint {
+  x: number; // 0..1 relative to slide width
+  y: number; // 0..1 relative to slide height
+}
+
+export interface SlideAnnotation {
+  id: string;
+  kind: AnnotationKind;
+  color: string;
+  strokeWidth: number; // normalized in 1000-unit viewBox width
+  points: NormalizedPoint[];
+}
+
+export interface LaserPoint {
+  slideIndex: number;
+  x: number; // 0..1 relative to slide width
+  y: number; // 0..1 relative to slide height
+}
+
 export interface SessionState {
   code: string;
   presentation: PresentationSummary;
@@ -56,6 +87,7 @@ export interface SessionState {
   isEnded: boolean;
   timer: SyncTimerState;
   devices: SessionDevicePresence;
+  annotations: Record<number, SlideAnnotation[]>;
   updatedAt: number;
 }
 

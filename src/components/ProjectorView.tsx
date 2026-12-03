@@ -6,15 +6,18 @@ import {
   Maximize,
   Minimize,
   Pause,
+  PenTool,
   Play,
   QrCode,
   RefreshCw,
   WifiOff,
 } from 'lucide-react';
-import type { SessionState, StoredPresentation } from '../types/presentation';
+import type { AnnotationTool, SessionState, StoredPresentation } from '../types/presentation';
 import { usePresentationSync } from '../hooks/usePresentationSync';
 import { getSlideImageUrl } from '../services/sessionApi';
 import { QrPairingModal } from './QrPairingModal';
+import { SlideStage } from './SlideStage';
+import { ANNOTATION_COLORS, AnnotationToolbar } from './AnnotationToolbar';
 
 interface ProjectorViewProps {
   code: string;
@@ -32,6 +35,8 @@ export function ProjectorView({
   const {
     sessionState,
     connectionStatus,
+    remoteLaser,
+    remoteDraft,
     manualReconnect,
     nextSlide,
     prevSlide,
@@ -40,6 +45,12 @@ export function ProjectorView({
     toggleBlackout,
     togglePause,
     resumePresentation,
+    emitAnnotationDraft,
+    commitAnnotation,
+    deleteAnnotation,
+    clearSlideAnnotations,
+    emitLaserMove,
+    emitLaserHide,
   } = usePresentationSync({
     code,
     role: 'projector',
@@ -48,6 +59,10 @@ export function ProjectorView({
 
   const [showQrModal, setShowQrModal] = useState(true);
   const [hudVisible, setHudVisible] = useState(false);
+  const [toolbarOpen, setToolbarOpen] = useState(false);
+  const [activeTool, setActiveTool] = useState<AnnotationTool>('cursor');
+  const [activeColor, setActiveColor] = useState<string>(ANNOTATION_COLORS[0].value);
+  const [activeStrokeWidth, setActiveStrokeWidth] = useState<number>(6);
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const autoHiddenOnceRef = useRef(false);
   const hudTimeoutRef = useRef<number | null>(null);
@@ -159,9 +174,27 @@ export function ProjectorView({
           e.preventDefault();
           toggleFullscreen();
           break;
+        case 'a':
+        case 'A':
+          e.preventDefault();
+          setToolbarOpen((v) => {
+            if (v) setActiveTool('cursor');
+            return !v;
+          });
+          break;
+        case 'l':
+        case 'L':
+          e.preventDefault();
+          setToolbarOpen(true);
+          setActiveTool((t) => (t === 'laser' ? 'cursor' : 'laser'));
+          break;
         case 'Escape':
           if (showQrModal) {
             setShowQrModal(false);
+          } else if (activeTool !== 'cursor') {
+            setActiveTool('cursor');
+          } else if (toolbarOpen) {
+            setToolbarOpen(false);
           }
           break;
       }
@@ -178,6 +211,8 @@ export function ProjectorView({
     togglePause,
     toggleFullscreen,
     showQrModal,
+    activeTool,
+    toolbarOpen,
   ]);
 
   // Preload adjacent slide images for instant transition
@@ -202,7 +237,9 @@ export function ProjectorView({
       ref={containerRef}
       onMouseMove={handleMouseMove}
       className={`relative w-screen h-screen bg-black overflow-hidden select-none flex items-center justify-center ${
-        !hudVisible && !showQrModal ? 'cursor-none' : 'cursor-default'
+        !hudVisible && !showQrModal && !toolbarOpen && activeTool === 'cursor'
+          ? 'cursor-none'
+          : 'cursor-default'
       }`}
     >
       {/* Pure Stage Slide Viewport */}
@@ -216,11 +253,23 @@ export function ProjectorView({
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             className="w-full h-full flex items-center justify-center"
           >
-            <img
-              src={currentSlideSrc}
-              alt={`Diapositiva ${currentIndex + 1}`}
-              className="max-w-full max-h-full w-auto h-auto object-contain"
-              draggable={false}
+            <SlideStage
+              slideSrc={currentSlideSrc}
+              slideAlt={`Diapositiva ${currentIndex + 1}`}
+              slideIndex={currentIndex}
+              aspectRatio={state.presentation.aspectRatio}
+              annotations={state.annotations?.[currentIndex] || []}
+              remoteDraft={remoteDraft}
+              remoteLaser={remoteLaser}
+              interactive={activeTool !== 'cursor'}
+              activeTool={activeTool}
+              activeColor={activeColor}
+              activeStrokeWidth={activeStrokeWidth}
+              onDraftAnnotation={emitAnnotationDraft}
+              onCommitAnnotation={commitAnnotation}
+              onDeleteAnnotation={deleteAnnotation}
+              onLaserMove={emitLaserMove}
+              onLaserHide={emitLaserHide}
             />
           </motion.div>
         </AnimatePresence>
@@ -281,10 +330,30 @@ export function ProjectorView({
         </div>
       )}
 
+      {/* Floating Annotation Toolbar (only when toggled open on computer) */}
+      {(toolbarOpen || activeTool !== 'cursor') && !showQrModal && !state.isBlackout && !state.isEnded && (
+        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[95vw]">
+          <AnnotationToolbar
+            activeTool={activeTool}
+            activeColor={activeColor}
+            activeStrokeWidth={activeStrokeWidth}
+            annotationCount={(state.annotations?.[currentIndex] || []).length}
+            onSelectTool={setActiveTool}
+            onSelectColor={setActiveColor}
+            onSelectStrokeWidth={setActiveStrokeWidth}
+            onClearSlide={() => clearSlideAnnotations(currentIndex)}
+            onClose={() => {
+              setActiveTool('cursor');
+              setToolbarOpen(false);
+            }}
+          />
+        </div>
+      )}
+
       {/* Auto-hiding Controls HUD (only visible briefly on mouse movement) */}
       <div
         className={`absolute bottom-5 left-1/2 -translate-x-1/2 z-30 transition-all duration-200 ${
-          hudVisible && !showQrModal
+          hudVisible && !showQrModal && !toolbarOpen && activeTool === 'cursor'
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-3 pointer-events-none'
         }`}
@@ -294,6 +363,14 @@ export function ProjectorView({
             {currentIndex + 1} / {slideCount}
           </span>
           <div className="w-px h-5 bg-white/10" />
+          <button
+            type="button"
+            onClick={() => setToolbarOpen(true)}
+            className="px-3 py-2 rounded-xl hover:bg-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 whitespace-nowrap transition-colors"
+          >
+            <PenTool className="w-4 h-4 text-blue-400" />
+            Anotar
+          </button>
           <button
             type="button"
             onClick={() => setShowQrModal(true)}

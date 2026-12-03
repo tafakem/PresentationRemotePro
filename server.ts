@@ -6,8 +6,10 @@ import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 import type {
+  LaserPoint,
   PresentationSummary,
   SessionState,
+  SlideAnnotation,
   TimerMode,
 } from './src/types/presentation.ts';
 
@@ -42,6 +44,7 @@ interface InternalSession {
     startedAt: number | null;
   };
   slides: Map<number, StoredSlideBuffers>;
+  annotations: Record<number, SlideAnnotation[]>;
   projectors: Set<string>;
   presenters: Set<string>;
   viewers: Set<string>;
@@ -97,6 +100,7 @@ function toPublicSessionState(session: InternalSession): SessionState {
       presenters: session.presenters.size,
       viewers: session.viewers.size,
     },
+    annotations: session.annotations,
     updatedAt: session.updatedAt,
   };
 }
@@ -143,6 +147,7 @@ function saveSessionMetadata(session: InternalSession) {
     isPaused: session.isPaused,
     isEnded: session.isEnded,
     timer: session.timer,
+    annotations: session.annotations,
     updatedAt: session.updatedAt,
   };
   fs.writeFileSync(metaPath, JSON.stringify(serializable));
@@ -199,6 +204,7 @@ function loadCachedSessions() {
           startedAt: null,
         },
         slides,
+        annotations: meta.annotations || {},
         projectors: new Set(),
         presenters: new Set(),
         viewers: new Set(),
@@ -283,6 +289,7 @@ async function startServer() {
             isPaused: false,
             isEnded: false,
             slides: new Map(),
+            annotations: {},
             updatedAt: Date.now(),
           }
         : {
@@ -303,6 +310,7 @@ async function startServer() {
               startedAt: null,
             },
             slides: new Map(),
+            annotations: {},
             projectors: new Set(),
             presenters: new Set(),
             viewers: new Set(),
@@ -504,48 +512,52 @@ async function startServer() {
     });
 
     socket.on('slide:next', () => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       const maxIndex = Math.max(0, session.presentation.slideCount - 1);
       if (session.currentSlide < maxIndex) {
         session.currentSlide += 1;
         session.isEnded = false;
+        io.to(session.code).emit('laser:hide');
         broadcastState(session);
       }
     });
 
     socket.on('slide:prev', () => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       if (session.currentSlide > 0) {
         session.currentSlide -= 1;
         session.isEnded = false;
+        io.to(session.code).emit('laser:hide');
         broadcastState(session);
       }
     });
 
     socket.on('slide:first', () => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       session.currentSlide = 0;
       session.isEnded = false;
+      io.to(session.code).emit('laser:hide');
       broadcastState(session);
     });
 
     socket.on('slide:last', () => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       session.currentSlide = Math.max(0, session.presentation.slideCount - 1);
       session.isEnded = false;
+      io.to(session.code).emit('laser:hide');
       broadcastState(session);
     });
 
     socket.on('slide:goto', (payload: { index: number }) => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       const idx = Number(payload?.index);
@@ -556,12 +568,13 @@ async function startServer() {
       ) {
         session.currentSlide = idx;
         session.isEnded = false;
+        io.to(session.code).emit('laser:hide');
         broadcastState(session);
       }
     });
 
     socket.on('presentation:blackout', (payload?: { enabled?: boolean }) => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       session.isBlackout =
@@ -572,7 +585,7 @@ async function startServer() {
     });
 
     socket.on('presentation:pause', (payload?: { paused?: boolean }) => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       session.isPaused =
@@ -583,7 +596,7 @@ async function startServer() {
     });
 
     socket.on('presentation:end', () => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       session.isEnded = true;
@@ -595,11 +608,12 @@ async function startServer() {
         session.timer.running = false;
         session.timer.startedAt = null;
       }
+      io.to(session.code).emit('laser:hide');
       broadcastState(session);
     });
 
     socket.on('presentation:resume', () => {
-      if (!joinedCode) return;
+      if (!joinedCode || joinedRole === 'viewer') return;
       const session = sessions.get(joinedCode);
       if (!session) return;
       session.isEnded = false;
@@ -615,7 +629,7 @@ async function startServer() {
         mode?: TimerMode;
         durationSeconds?: number;
       }) => {
-        if (!joinedCode) return;
+        if (!joinedCode || joinedRole === 'viewer') return;
         const session = sessions.get(joinedCode);
         if (!session) return;
 
@@ -663,6 +677,116 @@ async function startServer() {
         broadcastState(session);
       }
     );
+
+    // Real-time annotations & laser pointer
+    socket.on(
+      'annotation:draft',
+      (payload: { slideIndex: number; annotation: SlideAnnotation }) => {
+        if (!joinedCode || joinedRole === 'viewer') return;
+        if (!payload || typeof payload.slideIndex !== 'number' || !payload.annotation) {
+          return;
+        }
+        socket.to(joinedCode).emit('annotation:draft', payload);
+      }
+    );
+
+    socket.on(
+      'annotation:commit',
+      (payload: { slideIndex: number; annotation: SlideAnnotation }) => {
+        if (!joinedCode || joinedRole === 'viewer') return;
+        const session = sessions.get(joinedCode);
+        if (!session) return;
+
+        const idx = Number(payload?.slideIndex);
+        const ann = payload?.annotation;
+        if (
+          !Number.isInteger(idx) ||
+          idx < 0 ||
+          idx >= session.presentation.slideCount ||
+          !ann ||
+          !ann.id ||
+          !Array.isArray(ann.points) ||
+          ann.points.length === 0
+        ) {
+          return;
+        }
+
+        const existing = session.annotations[idx] || [];
+        if (!existing.some((item) => item.id === ann.id)) {
+          session.annotations[idx] = [...existing, ann];
+          session.updatedAt = Date.now();
+          saveSessionMetadata(session);
+        }
+
+        io.to(joinedCode).emit('annotation:committed', {
+          slideIndex: idx,
+          annotation: ann,
+        });
+      }
+    );
+
+    socket.on(
+      'annotation:delete',
+      (payload: { slideIndex: number; annotationId: string }) => {
+        if (!joinedCode || joinedRole === 'viewer') return;
+        const session = sessions.get(joinedCode);
+        if (!session) return;
+
+        const idx = Number(payload?.slideIndex);
+        const id = payload?.annotationId;
+        if (!Number.isInteger(idx) || !id) return;
+
+        const list = session.annotations[idx];
+        if (list && list.length > 0) {
+          const nextList = list.filter((item) => item.id !== id);
+          if (nextList.length !== list.length) {
+            session.annotations[idx] = nextList;
+            session.updatedAt = Date.now();
+            saveSessionMetadata(session);
+          }
+        }
+
+        io.to(joinedCode).emit('annotation:deleted', {
+          slideIndex: idx,
+          annotationId: id,
+        });
+      }
+    );
+
+    socket.on('annotation:clear', (payload: { slideIndex: number }) => {
+      if (!joinedCode || joinedRole === 'viewer') return;
+      const session = sessions.get(joinedCode);
+      if (!session) return;
+
+      const idx = Number(payload?.slideIndex);
+      if (!Number.isInteger(idx) || idx < 0) return;
+
+      if (session.annotations[idx] && session.annotations[idx].length > 0) {
+        session.annotations[idx] = [];
+        session.updatedAt = Date.now();
+        saveSessionMetadata(session);
+      }
+
+      io.to(joinedCode).emit('annotation:cleared', { slideIndex: idx });
+    });
+
+    socket.on('laser:move', (payload: LaserPoint) => {
+      if (!joinedCode || joinedRole === 'viewer') return;
+      if (
+        !payload ||
+        typeof payload.slideIndex !== 'number' ||
+        typeof payload.x !== 'number' ||
+        typeof payload.y !== 'number'
+      ) {
+        return;
+      }
+      socket.to(joinedCode).emit('laser:move', payload);
+    });
+
+    socket.on('laser:hide', () => {
+      if (!joinedCode || joinedRole === 'viewer') return;
+      socket.to(joinedCode).emit('laser:hide');
+    });
 
     socket.on('disconnect', () => {
       leaveCurrentRoom();

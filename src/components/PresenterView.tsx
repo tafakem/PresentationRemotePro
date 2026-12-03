@@ -18,9 +18,11 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import type { SessionState, TimerMode } from '../types/presentation';
+import type { AnnotationTool, SessionState, TimerMode } from '../types/presentation';
 import { usePresentationSync } from '../hooks/usePresentationSync';
 import { getSlideImageUrl, getSlideThumbUrl } from '../services/sessionApi';
+import { SlideStage } from './SlideStage';
+import { ANNOTATION_COLORS, AnnotationToolbar } from './AnnotationToolbar';
 
 interface PresenterViewProps {
   code: string;
@@ -45,6 +47,8 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
     connectionStatus,
     errorMessage,
     displaySeconds,
+    remoteLaser,
+    remoteDraft,
     manualReconnect,
     nextSlide,
     prevSlide,
@@ -56,6 +60,12 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
     endPresentation,
     resumePresentation,
     controlTimer,
+    emitAnnotationDraft,
+    commitAnnotation,
+    deleteAnnotation,
+    clearSlideAnnotations,
+    emitLaserMove,
+    emitLaserHide,
   } = usePresentationSync({
     code,
     role: 'presenter',
@@ -67,6 +77,10 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const [customMinutes, setCustomMinutes] = useState(10);
+
+  const [activeTool, setActiveTool] = useState<AnnotationTool>('cursor');
+  const [activeColor, setActiveColor] = useState<string>(ANNOTATION_COLORS[0].value);
+  const [activeStrokeWidth, setActiveStrokeWidth] = useState<number>(6);
 
   // Touch swipe tracking
   const touchStartXRef = useRef<number | null>(null);
@@ -110,13 +124,14 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
   };
 
   const handleTouchStart = (e: TouchEvent) => {
-    if (e.touches.length !== 1) return;
+    if (activeTool !== 'cursor' || e.touches.length !== 1) return;
     touchStartXRef.current = e.touches[0].clientX;
     touchStartYRef.current = e.touches[0].clientY;
     setDragOffsetX(0);
   };
 
   const handleTouchMove = (e: TouchEvent) => {
+    if (activeTool !== 'cursor') return;
     if (touchStartXRef.current === null || touchStartYRef.current === null) return;
     const dx = e.touches[0].clientX - touchStartXRef.current;
     const dy = e.touches[0].clientY - touchStartYRef.current;
@@ -126,6 +141,7 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
   };
 
   const handleTouchEnd = (e: TouchEvent) => {
+    if (activeTool !== 'cursor') return;
     if (touchStartXRef.current === null || touchStartYRef.current === null) return;
     const dx = e.changedTouches[0].clientX - touchStartXRef.current;
     const dy = e.changedTouches[0].clientY - touchStartYRef.current;
@@ -237,7 +253,7 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
 
       {/* PARTE CENTRAL + PARTE INFERIOR */}
       <main className="flex-1 min-h-0 flex flex-col max-w-4xl w-full mx-auto px-3 sm:px-5 py-2.5 gap-2.5">
-        {/* PARTE CENTRAL: Diapositiva actual en tamaño grande con gestos táctiles */}
+        {/* PARTE CENTRAL: Diapositiva actual en tamaño grande con gestos táctiles y herramientas de anotación */}
         <div
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
@@ -245,21 +261,41 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
           className="relative flex-1 min-h-0 rounded-2xl bg-[#12141A] border border-white/10 overflow-hidden flex flex-col"
         >
           <div className="px-3.5 py-2 border-b border-white/5 flex items-center justify-between text-xs shrink-0">
-            <span className="text-zinc-400">Diapositiva actual</span>
+            <span className="text-zinc-400">
+              {activeTool === 'cursor'
+                ? 'Diapositiva actual'
+                : activeTool === 'laser'
+                  ? 'Puntero láser activo'
+                  : activeTool === 'eraser'
+                    ? 'Toca un trazo para borrar'
+                    : 'Dibuja sobre la diapositiva'}
+            </span>
             <span className="font-mono-tabular font-bold text-white text-sm">
               {currentIndex + 1} / {slideCount}
             </span>
           </div>
 
           <div
-            className="relative flex-1 min-h-0 bg-black flex items-center justify-center p-2 transition-transform duration-75"
+            className="relative flex-1 min-h-0 bg-black flex items-center justify-center p-1.5 sm:p-2 transition-transform duration-75"
             style={{ transform: `translateX(${dragOffsetX}px)` }}
           >
-            <img
-              src={getSlideImageUrl(code, currentIndex, version)}
-              alt={`Diapositiva actual ${currentIndex + 1}`}
-              className="max-w-full max-h-full w-auto h-auto object-contain rounded"
-              draggable={false}
+            <SlideStage
+              slideSrc={getSlideImageUrl(code, currentIndex, version)}
+              slideAlt={`Diapositiva actual ${currentIndex + 1}`}
+              slideIndex={currentIndex}
+              aspectRatio={state.presentation.aspectRatio}
+              annotations={state.annotations?.[currentIndex] || []}
+              remoteDraft={remoteDraft}
+              remoteLaser={remoteLaser}
+              interactive={true}
+              activeTool={activeTool}
+              activeColor={activeColor}
+              activeStrokeWidth={activeStrokeWidth}
+              onDraftAnnotation={emitAnnotationDraft}
+              onCommitAnnotation={commitAnnotation}
+              onDeleteAnnotation={deleteAnnotation}
+              onLaserMove={emitLaserMove}
+              onLaserHide={emitLaserHide}
             />
 
             {/* Status overlays when blackout, paused, or ended */}
@@ -267,7 +303,7 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
               <button
                 type="button"
                 onClick={() => toggleBlackout(false)}
-                className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-4 text-center"
+                className="absolute inset-0 z-30 bg-black/80 flex flex-col items-center justify-center p-4 text-center"
               >
                 <EyeOff className="w-8 h-8 text-red-400 mb-2" />
                 <span className="text-sm font-semibold text-white">
@@ -283,7 +319,7 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
               <button
                 type="button"
                 onClick={() => togglePause(false)}
-                className="absolute inset-0 bg-black/75 flex flex-col items-center justify-center p-4 text-center"
+                className="absolute inset-0 z-30 bg-black/75 flex flex-col items-center justify-center p-4 text-center"
               >
                 <Pause className="w-8 h-8 text-amber-400 mb-2" />
                 <span className="text-sm font-semibold text-white">
@@ -299,7 +335,7 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
               <button
                 type="button"
                 onClick={resumePresentation}
-                className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center"
+                className="absolute inset-0 z-30 bg-black/85 flex flex-col items-center justify-center p-4 text-center"
               >
                 <Play className="w-8 h-8 text-blue-400 mb-2" />
                 <span className="text-sm font-semibold text-white">
@@ -313,6 +349,21 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
           </div>
         </div>
 
+        {/* BARRA DE HERRAMIENTAS DE ANOTACIÓN Y PUNTERO LÁSER */}
+        <div className="shrink-0">
+          <AnnotationToolbar
+            compact
+            activeTool={activeTool}
+            activeColor={activeColor}
+            activeStrokeWidth={activeStrokeWidth}
+            annotationCount={(state.annotations?.[currentIndex] || []).length}
+            onSelectTool={setActiveTool}
+            onSelectColor={setActiveColor}
+            onSelectStrokeWidth={setActiveStrokeWidth}
+            onClearSlide={() => clearSlideAnnotations(currentIndex)}
+          />
+        </div>
+
         {/* PARTE INFERIOR: Vista previa de la siguiente diapositiva */}
         <button
           type="button"
@@ -320,7 +371,7 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
             if (hasNext) nextSlide();
           }}
           disabled={!hasNext}
-          className="h-[88px] sm:h-[104px] shrink-0 rounded-2xl bg-[#12141A] border border-white/10 hover:border-white/20 disabled:opacity-70 px-3 py-2 flex items-center gap-3.5 text-left transition-colors"
+          className="h-[72px] sm:h-[92px] shrink-0 rounded-2xl bg-[#12141A] border border-white/10 hover:border-white/20 disabled:opacity-70 px-3 py-2 flex items-center gap-3.5 text-left transition-colors"
         >
           {hasNext ? (
             <>
@@ -335,9 +386,6 @@ export function PresenterView({ code, initialState, onExit }: PresenterViewProps
                 <div className="text-xs text-zinc-400">Siguiente diapositiva</div>
                 <div className="text-sm font-semibold text-white font-mono-tabular mt-0.5">
                   Diapositiva {currentIndex + 2} de {slideCount}
-                </div>
-                <div className="text-[11px] text-blue-400 mt-0.5">
-                  Desliza o toca para avanzar
                 </div>
               </div>
               <ChevronRight className="w-5 h-5 text-zinc-500 shrink-0" />

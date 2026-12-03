@@ -4,6 +4,7 @@ import { Clock, EyeOff, LogOut, Pause, WifiOff, RefreshCw } from 'lucide-react';
 import type { SessionState } from '../types/presentation';
 import { usePresentationSync } from '../hooks/usePresentationSync';
 import { getSlideImageUrl } from '../services/sessionApi';
+import { SlideStage } from './SlideStage';
 
 interface PublicViewerViewProps {
   code: string;
@@ -23,12 +24,19 @@ function formatTime(totalSeconds: number): string {
 }
 
 export function PublicViewerView({ code, initialState, onExit }: PublicViewerViewProps) {
-  const { sessionState, connectionStatus, errorMessage, displaySeconds, manualReconnect } =
-    usePresentationSync({
-      code,
-      role: 'viewer',
-      initialState,
-    });
+  const {
+    sessionState,
+    connectionStatus,
+    errorMessage,
+    displaySeconds,
+    remoteLaser,
+    remoteDraft,
+    manualReconnect,
+  } = usePresentationSync({
+    code,
+    role: 'viewer',
+    initialState,
+  });
 
   const [hudVisible, setHudVisible] = useState(true);
   const hudTimeoutRef = useRef<number | null>(null);
@@ -75,11 +83,15 @@ export function PublicViewerView({ code, initialState, onExit }: PublicViewerVie
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             className="w-full h-full flex items-center justify-center p-2"
           >
-            <img
-              src={currentSlideSrc}
-              alt={`Diapositiva ${currentIndex + 1}`}
-              className="max-w-full max-h-full w-auto h-auto object-contain"
-              draggable={false}
+            <SlideStage
+              slideSrc={currentSlideSrc}
+              slideAlt={`Diapositiva ${currentIndex + 1}`}
+              slideIndex={currentIndex}
+              aspectRatio={state.presentation.aspectRatio}
+              annotations={state.annotations?.[currentIndex] || []}
+              remoteDraft={remoteDraft}
+              remoteLaser={remoteLaser}
+              interactive={false}
             />
           </motion.div>
         </AnimatePresence>
