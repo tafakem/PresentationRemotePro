@@ -1,0 +1,10 @@
+{
+  "name": "Presentation Remote Pro",
+  "description": "Control remoto profesional de presentaciones en tiempo real desde tu celular con vista de presentador, modo proyector y soporte para PDF, PPTX e imágenes.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
